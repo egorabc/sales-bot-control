@@ -2,9 +2,9 @@
 
 Test your sales bot with AI buyers, change its rules in the chat, and send the change to an engineer for review.
 
-[![A one-minute demo: the bot promises an AI buyer next-day delivery, the manager writes a rule in the chat, the draft is checked, and the engineer gets a pull request](docs/demo.gif)](docs/demo.mp4)
+![A one-minute demo: the bot promises an AI buyer next-day delivery, the manager writes a rule in the chat, the draft is checked, and the engineer gets a pull request](docs/demo.gif)
 
-One minute, recorded in the ChatGPT desktop app and on GitHub, waiting sped up or cut out. [Video with pause](docs/demo.mp4)
+One minute, recorded in the ChatGPT desktop app and on GitHub, waiting sped up or cut out. [Download the video](docs/demo.mp4?raw=true) (MP4, 3.5 MB) to pause and rewind.
 
 It is an MCP App: a sales manager works with it right in ChatGPT or Claude. They write "discounts up to 10%, no next-day delivery". The app turns that into a draft of a new bot version. AI buyers talk to both versions, a panel in the chat shows before and after. When the manager presses the button, the change goes to a technical specialist as a pull request, and the bot gets it only after they merge it.
 
