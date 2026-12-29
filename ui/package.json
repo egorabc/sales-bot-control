@@ -1,0 +1,12 @@
+{
+  "name": "sales-bot-control-ui",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "node build.mjs" },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "^2.0.0",
+    "@modelcontextprotocol/ext-apps": "2.2.0",
+    "esbuild": "^0.25.0",
+    "zod": "^4.2.0"
+  }
+}

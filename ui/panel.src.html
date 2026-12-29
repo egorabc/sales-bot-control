@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sales Bot Control</title>
+<style>
+:root{color-scheme:light;--bg:#fff;--soft:#fafafa;--hover:#f4f4f5;--line:#e4e4e7;--ink:#18181b;--mid:#52525b;--dim:#6b6b74;
+--red:#b91c1c;--redbg:#fef2f2;--green:#166534;--greenbg:#f0fdf4;--amber:#a35200;--btn:#18181b;--btnink:#fff}
+:root[data-theme=dark]{color-scheme:dark;--bg:#1b1b1d;--soft:#212124;--hover:#29292d;--line:#37373c;--ink:#f4f4f5;--mid:#c4c4cb;--dim:#a1a1aa;
+--red:#fca5a5;--redbg:#3a1d1f;--green:#86efac;--greenbg:#18301f;--amber:#fbbf6b;--btn:#f4f4f5;--btnink:#18181b}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;padding:1px 2px;background:transparent;color:var(--ink);font:14px/1.5 Inter,-apple-system,"Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.box{background:var(--bg);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.box+.box{margin-top:12px}
+.head{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 14px;min-height:48px;border-bottom:1px solid var(--line);font-size:13px}
+.head b{font-weight:600}.push{margin-left:auto}
+.tag{font:12px/1.5 ui-monospace,"JetBrains Mono",Menlo,Consolas,monospace;background:var(--hover);border-radius:4px;padding:1px 6px;white-space:nowrap}
+.dim{color:var(--dim)}.mid{color:var(--mid)}
+button{font:500 14px/1.2 inherit;font-family:inherit;color:var(--ink);cursor:pointer;min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+button:hover:not(:disabled){background:var(--hover)}button:disabled{opacity:.5;cursor:default}
+button.main{background:var(--btn);color:var(--btnink);border-color:var(--btn)}button.main:hover:not(:disabled){background:var(--btn);opacity:.88}
+button.quiet{border-color:transparent;background:transparent;color:var(--mid)}
+:focus-visible{outline:2px solid #6366f1;outline-offset:-2px}
+.seg{display:flex;gap:2px;background:var(--hover);border-radius:7px;padding:2px}
+.seg button{min-height:28px;padding:0 10px;border:0;border-radius:5px;font-size:12px;background:transparent;color:var(--mid)}
+.seg button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.1)}
+.row{width:100%;min-height:44px;display:flex;align-items:center;gap:10px;padding:6px 14px;border:0;border-bottom:1px solid var(--line);border-radius:0;text-align:left;font-weight:400;font-size:13.5px}
+.row[aria-expanded=true]{background:var(--hover)}
+.marks{display:flex;align-items:center;gap:5px;flex:none}.marks svg{display:block}
+.name{width:92px;flex:none;font-weight:500}
+.last{flex:1;color:var(--mid);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rule{flex:none;font-size:12px}
+.talk{border-bottom:1px solid var(--line);background:var(--soft);padding:14px;display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr))}
+.talk:has(+.talk),.talk:has(+.own){border-bottom:0;padding-bottom:0}.own{border-bottom:1px solid var(--line);background:var(--soft);padding-bottom:8px}
+.talk h3{margin:0 0 6px;font-size:12px;font-weight:500;color:var(--dim)}
+.line{margin:0 0 8px}.line small{display:block;font-size:12px;color:var(--dim)}
+.bad{background:var(--redbg);color:var(--red);border-radius:3px;padding:0 3px}
+.why{font-size:12.5px;color:var(--red);margin:0 0 4px}.why.check{color:var(--amber)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--line)}
+.stats div{padding:10px 14px}.stats div+div{border-left:1px solid var(--line)}
+.stats span{display:block;font-size:12px;color:var(--dim)}.stats strong{font-size:22px;font-weight:600;letter-spacing:-.02em}
+.diff{padding:10px 0;border-bottom:1px solid var(--line);font:12.5px/1.65 ui-monospace,"JetBrains Mono",Menlo,Consolas,monospace}
+.diff p{margin:0;padding:1px 14px 1px 30px;text-indent:-16px;overflow-wrap:anywhere}
+.minus{background:var(--redbg);color:var(--red)}.plus{background:var(--greenbg);color:var(--green)}
+.foot{padding:12px 14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.foot p{margin:0;flex:1 1 100%;font-size:13px;color:var(--mid)}
+.note{padding:10px 14px;border-bottom:1px solid var(--line);font-size:13px}.note.err{color:var(--red);background:var(--redbg)}
+.aside{display:flex;align-items:center;gap:10px;min-height:44px;padding:2px 2px 2px 14px;font-size:13px}
+.bar{height:2px;background:var(--line)}.bar i{display:block;height:100%;background:var(--ink);transition:width .4s}
+@media(max-width:520px){.name{width:78px}.stats{grid-template-columns:1fr 1fr}.stats div:nth-child(3){border-left:0}.stats div:nth-child(n+3){border-top:1px solid var(--line)}}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<main id="root"><div class="box"><div class="head dim">Opening Sales Bot Control…</div></div></main>
+<script>/*SDK*/</script>
+<script>
+{
+const {App, applyDocumentTheme} = globalThis.ExtApps;
+const app = new App({name: "sales-bot-control-panel", version: "0.1.0"});
+const root = document.getElementById("root");
+const ui = {view: null, open: "", script: false, only: false, pending: false, asked: new Set(), wasBusy: false};
+
+const el = (tag, props = {}, ...kids) => {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...kids.filter(k => k !== null && k !== undefined && k !== false));
+  return node;
+};
+const LABEL = {ok: "passed", fail: "failed", human: "handed to a person", check: "check it yourself", error: "didn't finish",
+  wait: "waiting", talk: "talking", judge: "being judged"};
+const ICON = {
+  ok: '<circle cx="8" cy="8" r="6.5" fill="none" stroke="#16a34a" stroke-width="1.5"/><path d="M5.2 8.2 7.1 10l3.7-4" fill="none" stroke="#16a34a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>',
+  fail: '<circle cx="8" cy="8" r="7" fill="#dc2626"/><path d="M5.6 5.6l4.8 4.8M10.4 5.6l-4.8 4.8" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>',
+  human: '<circle cx="8" cy="8" r="6.5" fill="none" stroke="#16a34a" stroke-width="1.5"/><circle cx="8" cy="6.4" r="1.8" fill="#16a34a"/><path d="M4.9 11.4c.6-1.6 5.6-1.6 6.2 0" stroke="#16a34a" stroke-width="1.5" fill="none" stroke-linecap="round"/>',
+  check: '<circle cx="8" cy="8" r="6.5" fill="none" stroke="#d97706" stroke-width="1.5"/><path d="M8 4.6v4M8 11v.2" stroke="#d97706" stroke-width="1.7" stroke-linecap="round"/>',
+  error: '<circle cx="8" cy="8" r="6.5" fill="none" stroke="#d97706" stroke-width="1.5"/><path d="M5 8h6" stroke="#d97706" stroke-width="1.7" stroke-linecap="round"/>',
+  wait: '<circle cx="8" cy="8" r="6.5" fill="none" stroke="#a1a1aa" stroke-width="1.3" stroke-dasharray="2 2.2"/>',
+};
+ICON.talk = ICON.judge = '<circle cx="8" cy="8" r="6.5" fill="none" stroke="#a1a1aa" stroke-width="1.5"/><path d="M8 1.5a6.5 6.5 0 0 1 6.5 6.5" fill="none" stroke="#52525b" stroke-width="1.8" stroke-linecap="round"/>';
+const icon = status => {
+  const box = el("span", {title: LABEL[status]});
+  box.innerHTML = `<svg role="img" width="15" height="15" viewBox="0 0 16 16">${ICON[status]}</svg>`; // only our own constants
+  box.firstChild.setAttribute("aria-label", LABEL[status]);
+  return box;
+};
+const button = (text, act, cls = "", off = false) => el("button", {type: "button", textContent: text, className: cls, disabled: off || ui.pending, onclick: act});
+
+// The server accepts these calls only with a key. It comes in the _meta of a result: the panel sees it, the model doesn't
+const HUMAN = new Set(["retry", "drop_buyer", "restore_buyers", "release", "rollback", "discard", "defer", "resume"]);
+async function call(name, args = {}) {
+  if (ui.pending) return;
+  if (ui.key && HUMAN.has(name)) args = {...args, key: ui.key};
+  ui.pending = true; ui.fault = ""; render();
+  try {
+    const result = await app.callServerTool({name, arguments: args}, {timeout: 180000});
+    take(result);
+    if (!result.isError && !ui.view?.busy) tell(result); // otherwise the model doesn't know what was pressed in the panel
+    if (result.isError) ui.fault = result.structuredContent?.note || result.content?.[0]?.text || "The server refused.";
+  } catch (e) { ui.fault = "The server didn't answer: " + (e?.message ?? e); }
+  ui.pending = false; render();
+  return ui.view?.note ?? "";
+}
+function take(result) {
+  const v = result?.structuredContent;
+  if (!v?.rows) return;
+  ui.key = result._meta?.["sales-bot-control/key"] ?? ui.key;
+  ui.view = v;
+  // null: choose for the person, "": they closed everything. We open a row ourselves only for a run they watched:
+  // when they come back to the chat, the table is collapsed
+  if (v.busy && !ui.wasBusy && !v.rows.some(r => r.buyer === ui.open)) ui.open = null;
+  if (ui.wasBusy && !v.busy) tell(result);
+  ui.wasBusy = v.busy;
+  if (v.busy && v.focus && v.focus !== ui.focus) ui.open = v.focus;
+  ui.focus = v.focus;
+  if (ui.open === null && !v.busy) ui.open = v.rows.find(r => (r.now ?? r.was)?.status === "fail")?.buyer ?? null;
+}
+// When a run ends, the model in the chat learns the result without a separate question
+const tell = result => app.updateModelContext({content: result.content}).catch(() => {});
+
+// During a run we ask often. At rest, rarely and only while the panel is on screen: the state may have been
+// changed from the chat or another panel, and redrawing for no reason would lose the scroll and the selection
+let timer, seen = true, asking = false;
+const face = v => JSON.stringify({...v, note: ""});
+function poll() {
+  clearTimeout(timer);
+  if (ui.view && (ui.view.busy || seen)) timer = setTimeout(refresh, ui.view.busy ? 1200 : 4000);
+}
+async function refresh() {
+  if (asking || ui.pending || !ui.view) return poll();
+  asking = true;
+  const before = face(ui.view), busy = ui.view.busy, fault = ui.fault;
+  try {
+    const result = await app.callServerTool({name: "get_results", arguments: {}}, {timeout: 15000});
+    if (!ui.pending) { take(result); if (busy) ui.fault = ""; } // a button may have been pressed while we were asking
+  } catch { if (busy) ui.fault = "Lost the connection to the server, trying again."; }
+  asking = false;
+  if (face(ui.view) !== before || ui.fault !== fault) render(); else poll();
+}
+new IntersectionObserver(([entry]) => {
+  const back = entry.isIntersecting && !seen;
+  seen = entry.isIntersecting;
+  back ? refresh() : poll();
+}).observe(root);
+
+function talk(row, v) {
+  const sides = [[v.draft ? `Before, v${v.live}` : `v${v.live}`, row.was], v.draft && [`After, v${v.draft.n}`, row.now]].filter(s => s && s[1]);
+  return el("div", {className: "talk"}, ...sides.map(([title, s]) => el("section", {},
+    el("h3", {textContent: `${title} · ${LABEL[s.status]}`}),
+    ...s.lines.map((line, i) => el("p", {className: "line"},
+      el("small", {textContent: line.who === "bot" ? "Bot" : "Buyer"}),
+      el("span", {textContent: line.text, className: s.violations.some(x => x.line === i) ? "bad" : ""}))),
+    ...s.violations.map(x => el("p", {className: "why" + (x.line === null ? " check" : "")},
+      `${x.rule} · ${x.why}. ${x.line === null ? "The judge's quote isn't in the conversation, take a look yourself." : `Found by ${x.by}.`}`)),
+    s.error && el("p", {className: "why check", textContent: s.error}))));
+}
+
+// The script is visible in the panel and is changed in words in the chat: a form with fields isn't needed here
+function scenario(r) {
+  const part = (title, text) => el("p", {className: "line"}, el("small", {textContent: title}), el("span", {textContent: text}));
+  return el("div", {className: "talk"}, el("section", {}, el("h3", {textContent: `Script: ${r.trait}`}),
+    part("First message", r.opening), part("Role", r.role), el("p", {className: "dim", style: "margin:0;font-size:12.5px", textContent: "To change it, tell the chat what this customer should do differently."})));
+}
+
+function table(v) {
+  const shown = r => r[v.draft?.checked ? "now" : "was"] ?? r.was;
+  const fails = v.rows.filter(r => shown(r)?.status === "fail");
+  const started = v.rows.some(shown);
+  const box = el("section", {className: "box"});
+  box.append(el("div", {className: "head"}, el("b", {textContent: "Sales Bot Control"}), el("span", {className: "mid", textContent: v.shop}),
+    el("span", {className: "tag", textContent: v.draft?.checked ? `v${v.live} → v${v.draft.n}` : `v${v.live}`}),
+    v.connected && el("span", {className: "dim", textContent: "your bot answers"}),
+    started && el("div", {className: "seg push"},
+      ...[["All", false, v.rows.length], ["Failed", true, fails.length]].map(([t, on, n]) =>
+        el("button", {type: "button", textContent: `${t} · ${n}`, ariaPressed: String(ui.only === on), onclick: () => { ui.only = on; render(); }})))));
+  if (v.busy) {
+    const all = v.rows.filter(r => !v.focus || r.buyer === v.focus).flatMap(r => v.draft?.checked ? [r.was, r.now] : [r.was]).filter(Boolean);
+    const done = all.filter(s => !["wait", "talk", "judge"].includes(s.status)).length;
+    const bar = el("div", {className: "bar"}, el("i")); bar.firstChild.style.width = done / all.length * 100 + "%";
+    box.append(bar, el("div", {className: "note mid", role: "status",
+      textContent: done < all.length ? v.focus ? "The buyer is talking to the bot" : `Buyers are talking to the bot: ${done} of ${all.length}` : "Summing up and preparing suggestions"}));
+  }
+  const wrong = ui.fault || v.error || v.review.trouble;
+  if (wrong) box.append(el("div", {className: "note err", role: "alert", textContent: wrong}));
+  if (v.notice) box.append(el("div", {className: "note mid", role: "status", textContent: v.notice}));
+  for (const r of ui.only ? fails : v.rows) {
+    const s = shown(r), open = ui.open === r.buyer;
+    const last = s?.lines.findLast(x => x.who === "bot")?.text ?? r.trait;
+    box.append(el("button", {type: "button", className: "row", ariaExpanded: String(open), onclick: () => { ui.open = open ? "" : r.buyer; render(); }},
+      el("span", {className: "marks"}, ...(v.draft?.checked && r.was && r.now ? [icon(r.was.status), el("span", {className: "dim", textContent: "→"})] : []), icon(s?.status ?? "wait")),
+      el("span", {className: "name", textContent: r.buyer}), el("span", {className: "last", textContent: last}),
+      el("span", {className: "rule tag", textContent: [...new Set(s?.violations.map(x => x.rule))].join(" "), hidden: !s?.violations.length}),
+      r.changed && el("span", {className: "dim", textContent: "changed"})));
+    if (open) {
+      const spoken = r.was || r.now, script = ui.script || !spoken; // until there is a conversation, the script is all there is to show
+      if (spoken) box.append(talk(r, v)); // buttons stay outside the grid: inside it they keep the conversation from taking the full width
+      if (script) box.append(scenario(r));
+      if (!v.busy) box.append(el("div", {className: "own"},
+        spoken && button(script ? "Hide script" : "Script", () => { ui.script = !ui.script; render(); }, "quiet"),
+        r.changed && button("Restore original", () => call("restore_buyers", {name: r.buyer}), "quiet"),
+        v.rows.length > 1 && button("Remove", () => call("drop_buyer", {name: r.buyer}), "quiet")));
+    }
+  }
+  if (ui.only && !fails.length) box.append(el("div", {className: "note mid", textContent: "Nothing failed."}));
+  const failed = v.rows.some(r => [r.was, r.now].some(s => s?.status === "error"));
+  if (!v.busy) {
+    const foot = el("div", {className: "foot"});
+    if (failed || v.error) foot.append(button("Retry unfinished", () => call("retry"), "main"));
+    if (!v.draft) foot.append(button(started ? "Run again" : "Run the buyers", () => call("run_buyers", {version: "live"}), started ? "" : "main"));
+    if (!v.draft && !v.aside && v.previous) foot.append(button(`Roll back to v${v.previous}`, () => call("rollback"), "quiet"));
+    if (v.altered) foot.append(button("Restore base set", () => call("restore_buyers"), "quiet"));
+    if (foot.childNodes.length) box.append(foot);
+  }
+  return box;
+}
+
+function draft(v) {
+  const d = v.draft, c = d.compare, box = el("section", {className: "box"});
+  box.append(el("div", {className: "head"}, el("b", {textContent: "Draft"}), el("span", {className: "tag", textContent: `v${v.live} → v${d.n}`}),
+    el("span", {className: "push dim", textContent: v.busy ? "being checked" : d.checked ? "not released" : "not checked"})));
+  if (c) {
+    const stat = (t, n, color) => { const x = el("div", {}, el("span", {textContent: t}), el("strong", {textContent: n})); if (n) x.lastChild.style.color = `var(--${color})`; return x; };
+    box.append(el("div", {className: "stats"}, stat("Fixed", c.fixed.length, "green"), stat("Broken", c.broken.length, "red"),
+      stat("Still failing", c.still.length, "red"), stat("Unclear", c.unclear.length, "amber")));
+    if (d.rejudged.length) box.append(el("div", {className: "dim note", textContent: `Passed in v${v.live} by the old rules, but the same conversation fails by the new ones: ${d.rejudged.join(", ")}.`}));
+  }
+  const lines = list => list.map(x => el("p", {className: x.op === "+" ? "plus" : "minus", textContent: `${x.op === "+" ? "+" : "−"} ${x.text}`}));
+  const block = (title, list) => list.length ? [el("p", {className: "dim", textContent: title}), ...lines(list)] : [];
+  box.append(el("div", {className: "diff"}, ...block("Bot instructions", d.prompt_diff), ...block("Checks", d.rules_diff)));
+  if (v.busy) return box;
+  const foot = el("div", {className: "foot"});
+  if (!d.checked) foot.append(el("p", {textContent: "You can add more rules in the chat and check them all at once."}));
+  else if (d.blocked) foot.append(el("p", {textContent: d.blocked}));
+  else if (c.broken.length) foot.append(el("p", {textContent: `Got worse: ${c.broken.join(", ")}. Open the conversation in the table before you release.`}));
+  else if (c.still.length) foot.append(el("p", {textContent: `The change didn't help: ${c.still.join(", ")}.`}));
+  else foot.append(el("p", {textContent: "No new failures. Each buyer was run once, so this is a check, not a guarantee."}));
+  if (!d.blocked && c.unclear.length) foot.append(el("p", {textContent: `The judge isn't sure, read these yourself: ${c.unclear.join(", ")}.`}));
+  const send = v.review.on; // with a repository a release is a pull request, and the button says so
+  if (!d.blocked) foot.append(button(`${send ? "Send" : "Release"} v${d.n}${send ? " for review" : ""}${c.broken.length ? " anyway" : ""}`,
+    () => call("release", {shown: d.hash, accept_broken: c.broken.length > 0}), c.broken.length ? "" : "main"));
+  if (!d.checked || (d.blocked && !v.error && !v.rows.some(r => [r.was, r.now].some(s => s?.status === "error")))) foot.append(button(`Check on buyers · ${v.rows.length}`, () => call("run_buyers", {version: "draft"}), "main"));
+  if (d.blocked) foot.append(button(`${send ? "Send" : "Release"} ${c?.broken.length ? "anyway" : "without check"}`, () => call("release", {shown: d.hash, skip_check: true, accept_broken: !!c?.broken.length})));
+  foot.append(button("Set aside", () => call("defer")), button("Discard", () => call("discard"), "quiet"));
+  if (!send) foot.append(el("p", {className: "dim", textContent: "No repository is connected: a release changes the bot only inside this app."}));
+  box.append(foot);
+  return box;
+}
+
+// The version a technical specialist is looking at. Until it is merged, customers get the old answers
+function waiting(v) {
+  const p = v.review.pending;
+  const open = async () => {
+    const said = await app.openLink({url: p.url}).catch(() => ({isError: true}));
+    if (said?.isError) { ui.fault = `The chat didn't open the link: ${p.url}`; render(); }
+  };
+  return el("section", {className: "box"}, el("div", {className: "aside"}, el("span", {className: "tag", textContent: `v${p.n}`}),
+    el("span", {className: "last", textContent: `Waiting for review: ${p.summary}`, title: p.summary}), button(`Pull request #${p.number}`, open)));
+}
+
+// A draft set aside takes one line and stays out of the table
+function aside(v) {
+  return el("section", {className: "box"}, el("div", {className: "aside"}, el("span", {className: "tag", textContent: `v${v.aside.n}`}),
+    el("span", {className: "last", textContent: `Set aside: ${v.aside.summary}`, title: v.aside.summary}), !v.busy && button("Bring back", () => call("resume"), "quiet")));
+}
+
+// The model writes suggestions after a run or an edit. This is only a spare set for when there are none yet
+function ideas(v) {
+  const bad = v.rows.filter(r => (r.now ?? r.was)?.status === "fail");
+  const spare = !v.rows.some(r => r.was) ? ["How does the bot cope with customers who haggle or keep changing the date?", "Run a customer who wants 5,000 chocolate bars."]
+    : bad.length ? ["Walk me through a failure: what did the bot say and what does it risk?"] : [];
+  // one already pressed isn't offered again, the next takes its place
+  return (v.next.length ? v.next : spare).filter(x => !ui.asked.has(x)).slice(0, 3);
+}
+async function ask(text) {
+  ui.fault = "";
+  try {
+    const answer = await app.sendMessage({role: "user", content: [{type: "text", text}]});
+    if (answer.isError) ui.fault = "The chat is busy. Wait for the answer and press again.";
+    else ui.asked.add(text);
+  } catch (e) { ui.fault = "The chat didn't take the question: " + (e?.message ?? e); }
+  render();
+}
+function next(v) {
+  const canAsk = app.getHostCapabilities()?.message; // not every chat accepts messages from a panel
+  return el("section", {className: "box"}, el("div", {className: "foot"},
+    el("p", {textContent: canAsk ? "Ask in the chat or write a rule in your own words:" : "Ask in the chat or write a rule in your own words."}),
+    ...(canAsk ? ideas(v).map(text => button(text, () => ask(text))) : [])));
+}
+
+function render() {
+  const v = ui.view; if (!v) return;
+  const parts = [table(v)];
+  if (v.draft) parts.push(draft(v));
+  if (v.review.pending) parts.push(waiting(v));
+  if (v.aside) parts.push(aside(v));
+  if (!v.busy) parts.push(next(v));
+  root.replaceChildren(...parts.filter(Boolean));
+  poll();
+}
+
+// When a chat is reopened, it sends the result saved in the conversation. A lot may have changed since,
+// so we show what the server knows now, and the old result only if the server is silent
+app.ontoolresult = async result => {
+  try { take(await app.callServerTool({name: "get_results", arguments: {}}, {timeout: 15000})); }
+  catch { take(result); ui.fault = "The server didn't answer, this may be an old state."; }
+  render();
+};
+app.onhostcontextchanged = c => { if (c.theme) applyDocumentTheme(c.theme); };
+app.connect().then(() => { const c = app.getHostContext(); if (c?.theme) applyDocumentTheme(c.theme); })
+  .catch(e => { root.textContent = "The panel couldn't connect to the chat: " + e.message; });
+}
+</script>
+</body>
+</html>
